@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T12:20:00.000Z",
+  "title": "Design System: Arpita Lenka — Run of Show",
+  "extensions": {
+    "colorMeta": {
+      "stage-black": { "role": "neutral", "displayName": "Stage Black", "canonical": "#12160F", "tonalRamp": ["#0C0E0A", "#141810", "#1A1F17", "#262C22", "#3A4234", "#5A6352", "#8A937F", "#C7CDBD"] },
+      "house-amber": { "role": "neutral", "displayName": "House Amber", "canonical": "#231A0B", "tonalRamp": ["#140F06", "#231A0B", "#332613", "#43331C", "#5B4829", "#7A6339", "#A58C5A", "#D6C69E"] },
+      "work-ground": { "role": "neutral", "displayName": "Work Ground", "canonical": "#E7E3D6", "tonalRamp": ["#1E1C16", "#3A372E", "#575247", "#767062", "#989283", "#B9B3A3", "#D5D0C0", "#F4F1E7"] },
+      "blackout": { "role": "neutral", "displayName": "Blackout", "canonical": "#0C0E0A", "tonalRamp": ["#080A07", "#0C0E0A", "#141810", "#1E241A", "#2C3327", "#454D3C", "#767E6B", "#BFC5B6"] },
+      "spot-gold": { "role": "primary", "displayName": "Spot Gold", "canonical": "#E5A83C", "tonalRamp": ["#2A1D07", "#4A320B", "#714E12", "#9A6B19", "#C28A22", "#E5A83C", "#F2C878", "#FBEDD2"] },
+      "spot-gold-lit": { "role": "primary", "displayName": "Lit Amber", "canonical": "#EFB23F", "tonalRamp": ["#2C1E06", "#4D350C", "#755114", "#9E6E1B", "#C78D24", "#EFB23F", "#F5CD7B", "#FCEFD6"] },
+      "work-amber-ink": { "role": "primary", "displayName": "Work Amber Ink", "canonical": "#7C5110", "tonalRamp": ["#231705", "#3B2707", "#5A3B0B", "#7C5110", "#A06A17", "#C08A33", "#DDB471", "#F1DFC0"] },
+      "cream": { "role": "neutral", "displayName": "Cream Ink", "canonical": "#F3EEDF", "tonalRamp": ["#2A271F", "#47443A", "#6B675A", "#8F8A7C", "#B3AE9F", "#D4D0C2", "#EAE6D9", "#F3EEDF"] },
+      "work-ink": { "role": "neutral", "displayName": "Work Ink", "canonical": "#14160E", "tonalRamp": ["#14160E", "#22251C", "#34382C", "#4C5243", "#6A7160", "#8E9684", "#B9C0AE", "#E3E7DA"] },
+      "sage-muted": { "role": "neutral", "displayName": "Sage Muted", "canonical": "#939C86", "tonalRamp": ["#1C2019", "#2E342B", "#475043", "#616B5B", "#7C8776", "#939C86", "#B5BDA9", "#DCE1D4"] },
+      "ash-gold-muted": { "role": "neutral", "displayName": "Ash Gold Muted", "canonical": "#C8B48A", "tonalRamp": ["#241E10", "#3F3520", "#5F5031", "#806C44", "#A18A5D", "#C8B48A", "#DDCFAE", "#F2EAD8"] },
+      "work-muted": { "role": "neutral", "displayName": "Work Sage", "canonical": "#5B5E4C", "tonalRamp": ["#191A14", "#292B21", "#3F4233", "#5B5E4C", "#7C806B", "#A2A68F", "#C7CBB8", "#E9EDDF"] },
+      "black-muted": { "role": "neutral", "displayName": "Black Sage", "canonical": "#8C9480", "tonalRamp": ["#1A1D17", "#2A2E25", "#41463B", "#585E50", "#717767", "#8C9480", "#B0B7A7", "#D9DDD2"] },
+      "tile-board": { "role": "secondary", "displayName": "Tile Board", "canonical": "#2C2211", "tonalRamp": ["#181207", "#2C2211", "#43341B", "#5C4826", "#7A6234", "#9C814A", "#C2AB77", "#E8D9B4"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Billing", "purpose": "The three-line hero statement only." },
+      "headline": { "displayName": "Act Title", "purpose": "Case-study act titles." },
+      "title": { "displayName": "Section", "purpose": "Impact, crew and credits headings." },
+      "body": { "displayName": "Book", "purpose": "Reading copy, beats, credits notes." },
+      "label": { "displayName": "Cue", "purpose": "Cue strip, captions, beat labels, stage door, copy buttons." }
+    },
+    "motion": [
+      { "name": "anm.out", "value": "M0,0 C0.3,0.9 0.1,1 1,1", "purpose": "All arrivals: masked line rises, beat swaps, cue prints." },
+      { "name": "anm.inOut", "value": "M0,0 C0.7,0 0.16,1 1,1", "purpose": "Edges visible at frame 0: figure draws, scene holds." },
+      { "name": "scrub-fader", "value": "0.8", "purpose": "Zone colour seams: scroll-scrubbed, ease none, one writer." },
+      { "name": "scrub-scene", "value": "0.5", "purpose": "Act scene geometry (figures, beats gates)." },
+      { "name": "flap-landing", "value": "0.30s power2.in + 6° rebound", "purpose": "Split-flap gravity landing; nothing eases into the click." }
+    ],
+    "breakpoints": [
+      { "name": "desk-scenes", "value": "900px", "purpose": "Below this, sticky scene tracks are not built; content flows." },
+      { "name": "tablet", "value": "980px", "purpose": "Hero and scenes collapse to one column." },
+      { "name": "phone", "value": "760px", "purpose": "Board rows stack; credits collapse; strip drops its right meta." },
+      { "name": "narrow", "value": "520px", "purpose": "Padding and tile sizes step down; GO goes full width." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Chip",
+      "kind": "button",
+      "refersTo": "chip-primary",
+      "description": "The hero's solid gold registration chip.",
+      "html": "<a class=\"ds-chip\" href=\"#\">Book a 20-minute intro call</a>",
+      "css": ".ds-chip { display: inline-block; background: #E5A83C; color: #12160F; font: 600 0.92rem/1 'Hanken Grotesk', 'Segoe UI', sans-serif; padding: 1em 1.35em; border-radius: 3px; text-decoration: none; } .ds-chip:hover { background: transparent; color: #E5A83C; box-shadow: inset 0 0 0 1px #E5A83C; } .ds-chip:focus-visible { outline: 2px solid #E5A83C; outline-offset: 3px; }"
+    },
+    {
+      "name": "Go Cue",
+      "kind": "button",
+      "refersTo": "go-button",
+      "description": "The closing CALL-TO-ACTION cue: STANDBY line, gold lifeline dot, GO fill on press.",
+      "html": "<a class=\"ds-go\" href=\"#\"><span class=\"ds-go-cue\">Standby</span><span class=\"ds-go-label\">Start a conversation</span></a>",
+      "css": ".ds-go { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; border: 1px solid rgba(243,238,223,0.18); border-radius: 3px; background: none; padding: 1.05rem 1.6rem 1.15rem; color: #F3EEDF; text-decoration: none; } .ds-go-cue { display: flex; align-items: center; gap: 0.5rem; font: 400 0.7rem/1 'Fragment Mono', Consolas, monospace; letter-spacing: 0.18em; text-transform: uppercase; color: #8C9480; } .ds-go-cue::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #E5A83C; } .ds-go-label { font: 700 clamp(1.05rem,1.8vw,1.32rem)/1.1 'Bricolage Grotesque', 'Segoe UI', sans-serif; letter-spacing: -0.01em; } .ds-go:hover { border-color: #E5A83C; } .ds-go:hover .ds-go-cue { color: #E5A83C; } .ds-go:focus-visible { outline: 2px solid #E5A83C; outline-offset: 3px; }"
+    },
+    {
+      "name": "Copy Cue",
+      "kind": "button",
+      "description": "Mono copy control on the stage-door correspondence lines.",
+      "html": "<button class=\"ds-copy\">Copy</button>",
+      "css": ".ds-copy { font: 400 0.7rem/1 'Fragment Mono', Consolas, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #8C9480; background: none; border: 1px solid rgba(243,238,223,0.18); border-radius: 2px; padding: 0.4em 0.6em; cursor: pointer; } .ds-copy:hover { color: #E5A83C; border-color: #E5A83C; } .ds-copy:focus-visible { outline: 2px solid #E5A83C; outline-offset: 3px; }"
+    },
+    {
+      "name": "Split-Flap Tile",
+      "kind": "custom",
+      "description": "A drum tile: two clipped halves, two flaps; gravity landing with rebound.",
+      "html": "<span class=\"ds-ft\"><span class=\"ds-ft-top\">7</span><span class=\"ds-ft-bot\">7</span></span>",
+      "css": ".ds-ft { position: relative; display: inline-block; vertical-align: top; width: 0.74em; height: 1.3em; font: 700 2.4rem/1 'Bricolage Grotesque', sans-serif; color: #F5EEDA; background: #2C2211; border-radius: 3px; overflow: hidden; } .ds-ft-top, .ds-ft-bot { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; text-align: center; background: #2C2211; } .ds-ft-top { top: 0; border-bottom: 1px solid rgba(0,0,0,0.42); } .ds-ft-bot { bottom: 0; } .ds-ft-top { line-height: 1.3em; } .ds-ft-bot { line-height: 0.2em; }"
+    },
+    {
+      "name": "Calling Strip",
+      "kind": "nav",
+      "description": "Fixed 48px cue readout; sits on the live ground colour.",
+      "html": "<div class=\"ds-strip\"><span class=\"ds-dot\"></span><span class=\"ds-cue\">Cue 02 · Work lights · Act I</span><span class=\"ds-right\">Arpita Lenka · Bengaluru · IST</span></div>",
+      "css": ".ds-strip { display: flex; align-items: center; gap: 0.7rem; height: 48px; padding-inline: 24px; background: #12160F; border-top: 1px solid rgba(243,238,223,0.18); } .ds-dot { width: 8px; height: 8px; border-radius: 50%; background: #E5A83C; } .ds-cue { font: 400 0.7rem/1 'Fragment Mono', Consolas, monospace; letter-spacing: 0.15em; text-transform: uppercase; color: #F3EEDF; } .ds-right { margin-left: auto; font: 400 0.7rem/1 'Fragment Mono', Consolas, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #939C86; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calling Script",
+    "overview": "The page is a portfolio staged as a production being called live: four lighting states, a calling strip that prints the current cue, and a record typeset like a run-of-show. Figures flip onto a split-flap board; acts hold the screen while their plots draw themselves; the last cue belongs to the visitor — standby, then GO. The material world is a working stage, not a theatre poster: flat lighting states, hairline plot drawings, mono cue labels. Depth is a matter of light, not shadow.",
+    "keyCharacteristics": [
+      "Four full-bleed lighting states recoloured by one blended engine",
+      "A five-row split-flap board with gravity-landing drums",
+      "Figures drawn as line plots with mono annotations",
+      "A persistent calling strip as the only chrome",
+      "Hairline rules instead of shadows"
+    ],
+    "rules": [
+      { "name": "The One Engine Rule", "body": "Ground, ink, muted, and accent are never styled independently; they are written from one palette value per seam — blended for same-family states, cut through a blackout frame for ink flips.", "section": "colors" },
+      { "name": "The Blackout Rule", "body": "A seam that flips the ink family is a lighting cut: palette A holds, a black frame (cream ink) lands for a beat, then palette B snaps up. No mid-tone frame ever carries text.", "section": "colors" },
+      { "name": "The Flat Light Rule", "body": "No gradients, no glow, no blur on the page surface. Lighting is a flat colour state, nothing else.", "section": "colors" },
+      { "name": "The Cue Rule", "body": "Uppercase mono is the scripting voice: cues, measurements, labels, annotations. It never sets a paragraph.", "section": "typography" },
+      { "name": "The One Big Line Rule", "body": "Exactly one display line per viewport carries the largest type; act numerals are graphics, not text.", "section": "typography" },
+      { "name": "The Plot-Line Rule", "body": "Structure is drawn with 1px hairlines in the current ink colour, never with boxes or shadows.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do drive --bg, --ink, --muted and --accent from a single blended seam value.",
+      "Do keep every palette stop at AA for body ink.",
+      "Do use hairlines and flat grounds for structure.",
+      "Do keep the calling strip as the only persistent chrome."
+    ],
+    "donts": [
+      "Don't add gradients, glows, blurs or glass to the surface.",
+      "Don't use the gold accent for body copy on the work-lights ground.",
+      "Don't introduce cards, bento boxes or skill meters.",
+      "Don't let entrance animation hide content from assistive tech or reduced-motion users.",
+      "Don't add top navigation."
+    ]
+  }
+}

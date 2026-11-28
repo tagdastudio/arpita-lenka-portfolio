@@ -1,0 +1,8 @@
+.openchamber/
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/questions/
+.impeccable/*.txt
+node_modules/
+*.log
+.DS_Store
