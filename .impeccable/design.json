@@ -91,8 +91,10 @@
     ],
     "rules": [
       { "name": "The One Engine Rule", "body": "Ground, ink, muted, and accent are never styled independently; they are written from one palette value per seam — blended for same-family states, cut through a blackout frame for ink flips.", "section": "colors" },
-      { "name": "The Blackout Rule", "body": "A seam that flips the ink family is a lighting cut: palette A holds, a black frame (cream ink) lands for a beat, then palette B snaps up. No mid-tone frame ever carries text.", "section": "colors" },
+      { "name": "The Crossfade Rule", "body": "A seam that flips the ink family morphs the ground continuously; the ink holds the highest-contrast palette and flips once at the crossing. Same-family seams only shift the wash.", "section": "colors" },
       { "name": "The Flat Light Rule", "body": "No gradients, no glow, no blur on the page surface. Lighting is a flat colour state, nothing else.", "section": "colors" },
+      { "name": "The Instrument Rule", "body": "Figures are instruments: every plot answers a pointer, a tap, or a focus with a value. A chart that cannot be read is decoration.", "section": "elevation" },
+      { "name": "The One Cue Rule", "body": "A seam gets one lighting change, not a stack of effects: the colour crossfade, the cue sweep, or the single curtain — never all three at once.", "section": "elevation" },
       { "name": "The Cue Rule", "body": "Uppercase mono is the scripting voice: cues, measurements, labels, annotations. It never sets a paragraph.", "section": "typography" },
       { "name": "The One Big Line Rule", "body": "Exactly one display line per viewport carries the largest type; act numerals are graphics, not text.", "section": "typography" },
       { "name": "The Plot-Line Rule", "body": "Structure is drawn with 1px hairlines in the current ink colour, never with boxes or shadows.", "section": "elevation" }

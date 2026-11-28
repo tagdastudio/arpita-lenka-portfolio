@@ -110,7 +110,7 @@ Four lighting states, each an audited palette (body ink ≥ 4.5:1 at every stop)
 ### Named Rules
 **The One Engine Rule.** Ground, ink, muted, and accent are never styled independently; they are written from one palette value per scroll seam — blended for same-family states, cut through a blackout frame for ink flips. No element picks its own colours.
 
-**The Blackout Rule.** A seam that flips the ink family (light ground ↔ dark ground) is a lighting cut: palette A holds, a black frame (cream ink) lands for a beat, then palette B snaps up. No mid-tone frame ever carries text. Same-family seams only shift the wash.
+**The Crossfade Rule.** A seam that flips the ink family morphs the ground continuously; the ink holds the highest-contrast of the two palettes (or cream) and flips once at the crossing. The crossing transits the midtones in roughly a tenth of the viewport; the flip frame is the only sub-AA moment (~4:1), never a sustained mid-gray passage. Same-family seams only shift the wash.
 
 **The Flat Light Rule.** No gradients, no glow, no blur on the page surface. "Lighting" is a flat colour state, nothing else.
 
@@ -174,9 +174,21 @@ None by design. Wayfinding is the calling strip ("CUE 02 · WORK LIGHTS · ACT I
 
 ### Signature Components
 - **Split-flap board:** five figures as drum rows; tiles cascade left-to-right with per-row offsets; each drum falls under gravity, slams, rebounds ~6°, and drops; board fires once on entry; reduced motion paints final values.
-- **Calling strip:** fixed 48px; cue label types on with a 0.12s cue-dot flash; aria-hidden (section headings carry the state for assistive tech).
+- **Calling strip:** fixed 48px; cue label types on with a 0.12s cue-dot flash and a hairline sweep; aria-hidden (section headings carry the state for assistive tech).
 - **Follow-spot:** a 30px gold disc + hairline ring that trails the pointer on fine pointers only; it reads the live `--accent`, so it recolours with each state.
 - **Focus closer:** the closing statement's phrases are framed by four gold corner marks that glide phrase to phrase as the page scrolls, with the unframed phrases dimmed to 55%.
+- **Stage cue (hero):** a plotted stage — proscenium, a spotlight that lands on the mark, and a house drawn as two seat blocks with the left half lit (the literal "house at half"). Pointer works the spot; touch gets a slow ambient sway; reduced motion lands it centred.
+- **Preloader slate:** two black curtain panels, the name, the cue line, a small mono count and a hairline rule filling; ≤1.6s, once per tab, no scroll lock, CSS safety valve and a no-JS hide.
+- **Floating pill:** appears from the top-right with hysteresis (recedes while scrolling down, returns on stop or scroll-up, always at the end); flat surface, accent Menu/Close label roller, dot→X icon morph; above the menu overlay as its single toggle.
+- **Cue-sheet menu:** full-screen overlay clipped open from the pill's centre; six numbered section links in display type, hover dims the others and rolls the name; focus trap, ESC, inert page, backdrop close.
+- **Figure instruments:** growth curve scrubs with a year/value readout (pointer, tap, keyboard); venue plan and lanes expose hotspots with a mono hint (pointer, focus, and a once-per-scene tour); the two clocks run live IST/CET time with real hands.
+- **Chapter mark:** each act opens with a numeral rolling in a mask (· → I/II/III/IV) and a gold rule drawing left to right beneath it.
+- **Seam curtain:** one black lighting sheet rises through the final seam (work lights → blackout), pointer-transparent, desktop-only, skipped under reduced motion.
+
+### Named Rules (components)
+**The Instrument Rule.** Figures are instruments: every plot answers a pointer, a tap, or a focus with a value. A chart that cannot be read is decoration.
+
+**The One Cue Rule.** A seam gets one lighting change, not a stack of effects: the colour crossfade, the cue sweep, or the single curtain — never all three at once.
 
 ## Do's and Don'ts
 

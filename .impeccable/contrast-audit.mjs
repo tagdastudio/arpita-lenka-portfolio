@@ -33,12 +33,16 @@ function render(aRaw, bRaw, p) {
   const lightA = lum(a.ink) > 0.35, lightB = lum(b.ink) > 0.35;
   const darkA = lum(a.ink) < 0.25, darkB = lum(b.ink) < 0.25;
   const sameSide = (lightA && lightB) || (darkA && darkB);
+  const g = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  const bg = mix(a.bg, b.bg, g);
   if (sameSide) {
-    return { bg: mix(a.bg, b.bg, p), ink: mix(a.ink, b.ink, p), mode: "wash" };
+    return { bg, ink: mix(a.ink, b.ink, p), mode: "wash" };
   }
-  if (p < 0.47) return { bg: a.bg, ink: a.ink, mode: "hold" };
-  if (p < 0.53) return { bg: BLACK, ink: CREAM, mode: "black" };
-  return { bg: b.bg, ink: b.ink, mode: "stateB" };
+  const cA = contrast(bg, a.ink), cB = contrast(bg, b.ink), cC = contrast(bg, CREAM);
+  let ink = CREAM;
+  if (cA >= cB && cA >= cC) ink = a.ink;
+  else if (cB >= cC) ink = b.ink;
+  return { bg, ink, mode: "crossfade" };
 }
 
 function audit(name, zA, zB) {

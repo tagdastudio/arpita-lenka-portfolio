@@ -9,6 +9,9 @@
   "use strict";
 
   if (typeof gsap === "undefined") {                               // G12: never trap content behind the gate
+    var pre = document.querySelector("[data-preload]");
+    if (pre && pre.parentNode) pre.parentNode.removeChild(pre);
+    document.documentElement.classList.remove("is-loading");
     Array.prototype.forEach.call(document.querySelectorAll("[data-reveal],[data-fade-load]"), function (el) {
       el.style.visibility = "visible";
       el.style.opacity = "1";
@@ -60,6 +63,22 @@
   function fineNow() { return window.matchMedia(MQ_FINE).matches; }
   function reduceNow() { return window.matchMedia(MQ_REDUCE).matches; }
 
+  // One gate for the opening cue: anything that should play after the preloader
+  // curtain clears waits here, or fires at once when the preloader is skipped.
+  var showReady = (function () {
+    var done = false, waiters = [];
+    return {
+      wait: function (cb) { if (done) cb(); else waiters.push(cb); },
+      fire: function () {
+        if (done) return;
+        done = true;
+        var q = waiters.slice();
+        waiters = [];
+        q.forEach(function (cb) { try { cb(); } catch (e) {} });
+      }
+    };
+  })();
+
   /* ── colour helpers (linear-light lerp, one writer) ───────── */
   function hexToRgb(hex) {
     var h = hex.replace("#", "");
@@ -110,12 +129,13 @@
       root.style.setProperty("--hairline", rgbaInk(ink, 0.18));
     }
 
-    // Lighting constants for ink-flipping seams (DESIGN.md · The Blackout Rule)
-    var BLACK = [lin(12), lin(14), lin(10)];
+    // Lighting constants for ink-flipping seams (DESIGN.md · The Crossfade Rule)
     var CREAM = [lin(243), lin(238), lin(223)];
     var CREAM_MUTED = [lin(140), lin(148), lin(128)];
-    var GOLD = [lin(229), lin(168), lin(60)];
-    var SWAP = 0.16;                                                // bg luminance where ink flips
+    function contrast(a, b) {
+      var la = lum(a), lb = lum(b);
+      return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
 
     function render() {
       var k = 0;
@@ -127,16 +147,22 @@
       var lightA = lum(a.ink) > 0.35, lightB = lum(b.ink) > 0.35;
       var darkA = lum(a.ink) < 0.25, darkB = lum(b.ink) < 0.25;
       var sameSide = (lightA && lightB) || (darkA && darkB);
+      // shaped ground: transits the midtones quickly, settles slowly
+      var g = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      var bg = mix(a.bg, b.bg, g);
 
       if (sameSide) {                                               // same ink family: shift the wash
-        write(mix(a.bg, b.bg, p), mix(a.ink, b.ink, p), mix(a.muted, b.muted, p), mix(a.accent, b.accent, p));
+        write(bg, mix(a.ink, b.ink, p), mix(a.muted, b.muted, p), mix(a.accent, b.accent, p));
         return;
       }
-      // opposite ink families: a lighting cut — A, a black frame, then B.
-      // No intermediate ground ever carries text (DESIGN.md · The Blackout Rule).
-      if (p < 0.47) { write(a.bg.slice(), a.ink.slice(), a.muted.slice(), a.accent.slice()); return; }
-      if (p < 0.53) { write(BLACK.slice(), CREAM.slice(), CREAM_MUTED.slice(), GOLD.slice()); return; }
-      write(b.bg.slice(), b.ink.slice(), b.muted.slice(), b.accent.slice());
+      // Opposite ink families: the ground morphs continuously; the ink holds the
+      // highest-contrast option and switches at the crossing — one clean flip.
+      var cA = contrast(bg, a.ink), cB = contrast(bg, b.ink), cC = contrast(bg, CREAM);
+      var ink, muted;
+      if (cA >= cB && cA >= cC) { ink = a.ink; muted = a.muted; }
+      else if (cB >= cC) { ink = b.ink; muted = b.muted; }
+      else { ink = CREAM; muted = CREAM_MUTED; }
+      write(bg, ink, muted, mix(a.accent, b.accent, g));
     }
     function apply(i) {
       var c = pal[i];
@@ -157,8 +183,8 @@
         });
         var st = ScrollTrigger.create({
           trigger: z,
-          start: wide ? "top 90%" : "top 72%",
-          end: wide ? "top 10%" : "top 28%",
+          start: wide ? "top 78%" : "top 72%",
+          end: wide ? "top 22%" : "top 28%",
           scrub: 0.8,
           animation: tw,
           invalidateOnRefresh: true
@@ -236,7 +262,7 @@
             });
             tweens.push(tw);
             if (el.hasAttribute("data-reveal-load")) {
-              gsap.delayedCall(0.1, function () { tw.play(); });
+              showReady.wait(function () { tw.play(); });
             } else {
               triggers.push(ScrollTrigger.create({
                 trigger: el, start: "clamp(top 80%)", once: true,
@@ -287,7 +313,7 @@
       digit: "0123456789",
       upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
       lower: "abcdefghijklmnopqrstuvwxyz",
-      other: "→$%"
+      other: "$%"
     };
     function setFor(ch) {
       if (/[0-9]/.test(ch)) return GLYPHS.digit;
@@ -477,7 +503,7 @@
           var local = clamp(q * 1.6 - i * 0.04, 0, 1);
           path.style.strokeDashoffset = String(bLen[i] * (1 - local));
         });
-        var bp = clamp((p - 0.45) / 0.45, 0, 1);
+        var bp = clamp((p - 0.28) / 0.5, 0, 1);
         barA.setAttribute("width", String(360 * bp));
         barB.setAttribute("width", String(298 * bp));
       };
@@ -496,20 +522,12 @@
       var lead = $("[data-fig-line]", svg);
       var travel = $("[data-fig-travel]", svg);
       if (!hands.length || !lead || !travel) return cfg;
-      var handsCfg = hands.map(function (h) {
-        return { el: h, cx: h.dataset.hand.charAt(0) === "a" ? 200 : 440, cy: 170,
-                 start: h.dataset.hand.charAt(1) === "1" ? 0 : 90,
-                 delta: h.dataset.hand.charAt(1) === "1" ? 120 : 640 };
-      });
       var lLen = lead.getTotalLength();
       lead.style.strokeDasharray = String(lLen);
       lead.style.strokeDashoffset = String(lLen);
       var readout = $(".fig-readout", svg);
       cfg.render = function (p) {
         lead.style.strokeDashoffset = String(lLen * (1 - clamp(p / 0.7, 0, 1)));
-        handsCfg.forEach(function (c) {
-          c.el.setAttribute("transform", "rotate(" + (c.start + c.delta * p) + " " + c.cx + " " + c.cy + ")");
-        });
         var pt = lead.getPointAtLength(lLen * clamp(p / 0.85, 0, 1));
         travel.setAttribute("cx", pt.x.toFixed(2));
         travel.setAttribute("cy", pt.y.toFixed(2));
@@ -888,6 +906,12 @@
         onComplete: function () { labelEl.textContent = text; }
       });
       if (dot) gsap.fromTo(dot, { scale: 1.9, opacity: 0.5 }, { scale: 1, opacity: 1, duration: 0.32, ease: "back.out(2)", overwrite: true });
+      var sweep = $("[data-cue-sweep]");
+      if (sweep) {
+        gsap.timeline()
+          .fromTo(sweep, { xPercent: -110, opacity: 0.85 }, { xPercent: 260, duration: 0.8, ease: "power2.inOut", overwrite: true }, 0)
+          .to(sweep, { opacity: 0, duration: 0.2 }, 0.62);
+      }
     }
 
     cues.forEach(function (el, i) {
@@ -950,23 +974,24 @@
     if (!svg) return;
     var mm = gsap.matchMedia();
     mm.add(MQ_MOTION, function () {
-      var paths = $$("path", svg);
-      var dot = $(".plot-accent circle", svg);
+      var paths = $$(".plot-hair path, .plot-mark path", svg);
+      var seats = $(".plot-seats", svg);
+      var beamLayer = $(".stage-beam", svg);
+      var acc = $(".plot-accent", svg);
       var tl = gsap.timeline({ delay: 0.35 });
       paths.forEach(function (p) {
         var len = p.getTotalLength();
         p.style.strokeDasharray = String(len);
         p.style.strokeDashoffset = String(len);
       });
+      gsap.set([seats, beamLayer, acc], { opacity: 0 });
       tl.to(paths, { strokeDashoffset: 0, duration: 1.1, ease: EASE_INOUT, stagger: 0.045 }, 0);
-      if (dot) {
-        gsap.set(dot, { scale: 0, transformOrigin: "center" });
-        tl.to(dot, { scale: 1, duration: 0.45, ease: EASE_OUT }, 1.05);
-      }
+      tl.to(seats, { opacity: 0.55, duration: 0.9, ease: EASE_OUT }, 0.5);
+      tl.to([beamLayer, acc], { opacity: 1, duration: 0.9, ease: EASE_OUT }, 0.5);
       return function () {
         tl.kill();
         paths.forEach(function (p) { p.style.strokeDasharray = ""; p.style.strokeDashoffset = ""; });
-        if (dot) gsap.set(dot, { clearProps: "transform" });
+        gsap.set([seats, beamLayer, acc], { clearProps: "opacity" });
       };
     });
   }
@@ -1020,6 +1045,7 @@
     if (!go) return;
     var { on } = listeners();
     var cue = $(".go-cue", go);
+    var exit = $("[data-go-exit]");
     var fired = false;
     on(go, "click", function (e) {
       if (fired) return;
@@ -1027,24 +1053,490 @@
       e.preventDefault();
       go.classList.add("is-go");
       if (cue) cue.textContent = "Go";
-      gsap.delayedCall(reduceNow() ? 0.05 : 0.45, function () {
-        window.location.href = go.getAttribute("href");
+      var goNow = function () { window.location.href = go.getAttribute("href"); };
+      if (exit && !reduceNow()) {
+        gsap.fromTo(exit, { autoAlpha: 0 }, {
+          autoAlpha: 1, duration: 0.26, ease: "power2.in",
+          onComplete: function () { gsap.delayedCall(0.1, goNow); }
+        });
+      } else {
+        gsap.delayedCall(0.05, goNow);
+      }
+    });
+  }
+
+  /* ══ 12 · PRELOADER (curtain + cue counter) ════════════════ */
+  function preloader() {
+    var el = $("[data-preload]");
+    var count = $("[data-preload-count]");
+    var seen = false;
+    try { seen = sessionStorage.getItem("arp_seen") === "1"; } catch (err) {}
+    var done = function () {
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+      showReady.fire();
+    };
+    if (!el || seen || reduceNow() || !count) { done(); return; }
+    try { sessionStorage.setItem("arp_seen", "1"); } catch (err) {}
+    el.setAttribute("aria-hidden", "false");
+    var rule = $("[data-preload-rule]");
+    var state = { v: 0 };
+    var failsafe = gsap.delayedCall(2.1, done);
+    gsap.timeline({ onComplete: function () { failsafe.kill(); done(); } })
+      .to(state, {
+        v: 100, duration: 0.7, ease: "none",
+        onUpdate: function () {
+          count.textContent = String(Math.round(state.v)).padStart(3, "0");
+          if (rule) rule.style.transform = "scaleX(" + (state.v / 100).toFixed(3) + ")";
+        }
+      })
+      .to(".preload__center", { autoAlpha: 0, y: -14, duration: 0.22, ease: "power2.out" }, "-=0.04")
+      .to(".preload__panel--top", {
+        yPercent: -101, duration: 0.72, ease: EASE_INOUT,
+        onStart: function () { showReady.fire(); }
+      }, "<")
+      .to(".preload__panel--bottom", { yPercent: 101, duration: 0.72, ease: EASE_INOUT }, "<");
+  }
+
+  /* ══ 13 · HERO STAGE (a house, half lit, and a spot that lands) ═ */
+  function heroStage() {
+    var fig = $("[data-stage]");
+    if (!fig) return;
+    var svg = $("svg", fig);
+    var beam = $("[data-stage-beam]", fig);
+    var mark = $("[data-stage-mark]", fig);
+    var seatsG = $("[data-seats]", fig);
+    if (!svg || !beam || !seatsG) return;
+
+    var seats = [];
+    seatsG.innerHTML = "";
+    var blocks = [
+      { x0: 148, lit: true },     // house left — comes up at half
+      { x0: 320, lit: false }     // house right — stays dark
+    ];
+    blocks.forEach(function (b) {
+      for (var row = 0; row < 5; row++) {
+        for (var col = 0; col < 6; col++) {
+          var seat = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          seat.setAttribute("x", String(b.x0 + col * 22));
+          seat.setAttribute("y", String(436 + row * 13));
+          seat.setAttribute("width", "12");
+          seat.setAttribute("height", "8");
+          seat.setAttribute("rx", "1.5");
+          seat.setAttribute("class", "seat");
+          seatsG.appendChild(seat);
+          if (b.lit) seats.push(seat);
+        }
+      }
+    });
+
+    gsap.set(beam, { svgOrigin: "320 44" });
+    var reduce = reduceNow();
+
+    function lightHouse(animated) {
+      seats.forEach(function (s, i) {
+        if (!animated) { s.classList.add("is-lit"); return; }
+        gsap.delayedCall(0.15 + i * 0.022, function () { s.classList.add("is-lit"); });
       });
+    }
+
+    if (reduce) {
+      gsap.set(beam, { rotation: 0 });
+      lightHouse(false);
+      return;
+    }
+
+    var strikeTween = null;
+    showReady.wait(function () {
+      strikeTween = gsap.fromTo(beam, { rotation: -14 },
+        { rotation: 0, duration: 1.0, ease: EASE_INOUT, delay: 0.1 });
+      lightHouse(true);
+      if (mark) {
+        gsap.fromTo(mark, { attr: { r: 2 } },
+          { attr: { r: 5 }, duration: 0.5, ease: "back.out(2)", delay: 0.85 });
+      }
+    });
+
+    if (fineNow()) {
+      var { on } = listeners();
+      var rot = gsap.quickTo(beam, "rotation", { duration: 0.55, ease: "expo.out" });
+      on(svg, "pointermove", function (e) {
+        if (strikeTween) { strikeTween.kill(); strikeTween = null; }
+        var b = svg.getBoundingClientRect();
+        var x = clamp((e.clientX - b.left) / b.width, 0, 1);
+        rot((x - 0.5) * 28);
+        if (mark) mark.setAttribute("opacity", String(0.55 + 0.45 * (1 - Math.abs(x - 0.5) * 2)));
+      });
+      on(svg, "pointerleave", function () {
+        rot(0);
+        if (mark) mark.setAttribute("opacity", "1");
+      });
+    } else {
+      gsap.to(beam, { rotation: 7, duration: 3.6, ease: "sine.inOut", yoyo: true, repeat: -1, delay: 1.2 });
+    }
+  }
+
+  /* ══ 14 · FIGURE EXTRAS (scrub, hotspots, live clocks) ═════ */
+  function figureExtras() {
+    var { on } = listeners();
+    var reduce = reduceNow();
+
+    // growth: scrub the curve; one guided pulse on entry; tap leaves a readout
+    var growth = $('[data-scene][data-fig="growth"]');
+    if (growth) {
+      var gsvg = $("[data-draw]", growth);
+      var line = gsvg && $("[data-fig-line]", gsvg);
+      var hover = gsvg && $("[data-growth-hover]", gsvg);
+      var guide = gsvg && $("[data-guide]", gsvg);
+      var dot = gsvg && $("[data-guide-dot]", gsvg);
+      var label = gsvg && $("[data-readout]", gsvg);
+      var rect = hover && hover.querySelector("rect");
+      if (line && rect && guide && dot && label) {
+        var len = line.getTotalLength();
+        var at = function (p) {
+          p = clamp(p, 0, 1);
+          var pt = line.getPointAtLength(len * p);
+          gsap.set(guide, { attr: { x1: pt.x, x2: pt.x, y1: 60, y2: 400 }, opacity: 0.75 });
+          gsap.set(dot, { attr: { cx: pt.x, cy: pt.y }, opacity: 1 });
+          label.textContent = "≈ " + Math.round(17 + p * 53) + "K · " + Math.round(2020 + p * 6);
+          gsap.set(label, { attr: { x: Math.min(pt.x + 12, 508), y: Math.max(pt.y - 14, 82) }, opacity: 1 });
+        };
+        var fromEvent = function (e) {
+          var b = gsvg.getBoundingClientRect();
+          at((clamp((e.clientX - b.left) / b.width, 0, 1) * 640 - 40) / 560);
+        };
+        var hideGuide = function () {
+          gsap.to([guide, dot, label], { opacity: 0, duration: 0.2, overwrite: true });
+        };
+        on(rect, "pointermove", fromEvent);
+        on(rect, "pointerdown", function (e) {
+          fromEvent(e);
+          gsap.delayedCall(1.8, hideGuide);           // tap-and-read, not a flicker
+        });
+        on(rect, "pointerleave", hideGuide);
+        rect.setAttribute("tabindex", "0");
+        rect.setAttribute("role", "img");
+        rect.setAttribute("aria-label", "Chart: followers rising from 17 thousand to 70 thousand. Focus reads the endpoint.");
+        on(rect, "focus", function () { at(1); });
+        on(rect, "blur", hideGuide);
+        if (!reduce && hasST) {
+          var pulsed = false;
+          ScrollTrigger.create({
+            trigger: growth, start: "top 60%", once: true,
+            onEnter: function () {
+              if (pulsed) return;
+              pulsed = true;
+              var pr = { v: 0.2 };
+              gsap.timeline({ delay: 0.4 })
+                .to(pr, { v: 0.78, duration: 1.15, ease: "sine.inOut", onUpdate: function () { at(pr.v); } })
+                .to([guide, dot, label], { opacity: 0, duration: 0.35 });
+            }
+          });
+        }
+      }
+    }
+
+    // venue + editorial hotspots: pointer, keyboard, and a once-per-scene tour
+    var hotText = {
+      stage: "STAGE · 200-SEAT SET · ONE OWNER",
+      seats: "200 SEATS · SOLD AS A FLAGSHIP",
+      booths: "16 GLOBAL SPONSORS · $205.5K",
+      bars: "BUDGET $250K · SPONSORED $205.5K",
+      slow: "30–45 DAYS · END TO END",
+      fast: "7 WORKING DAYS · FIRST DRAFT"
+    };
+    $$("[data-scene]").forEach(function (sc) {
+      var hint = $("[data-fig-hint]", sc);
+      if (hint) hint.dataset.base = hint.textContent;
+    });
+    $$("[data-hot]").forEach(function (hot) {
+      var sc = hot.closest("[data-scene]");
+      var hint = sc && $("[data-fig-hint]", sc);
+      var key = hot.getAttribute("data-hot");
+      var setHot = function (flag) {
+        hot.classList.toggle("is-hot", flag);
+        if (hint) hint.textContent = flag && hotText[key] ? hotText[key] : (hint.dataset.base || hint.textContent);
+      };
+      on(hot, "pointerenter", function () { setHot(true); });
+      on(hot, "pointerleave", function () { setHot(false); });
+      hot.setAttribute("tabindex", "0");
+      hot.setAttribute("role", "img");
+      hot.setAttribute("aria-label", hotText[key] || key);
+      on(hot, "focus", function () { setHot(true); });
+      on(hot, "blur", function () { setHot(false); });
+    });
+    if (!reduce && hasST) {
+      $$("[data-scene]").forEach(function (sc) {
+        var groups = $$("[data-hot]", sc);
+        var hint = $("[data-fig-hint]", sc);
+        if (!groups.length) return;
+        var toured = false;
+        ScrollTrigger.create({
+          trigger: sc, start: "top 55%", once: true,
+          onEnter: function () {
+            if (toured) return;
+            toured = true;
+            groups.forEach(function (g, i) {
+              gsap.delayedCall(0.35 + i * 0.55, function () {
+                g.classList.add("is-hot");
+                if (hint) hint.textContent = hotText[g.getAttribute("data-hot")] || hint.dataset.base;
+                gsap.delayedCall(0.55, function () {
+                  g.classList.remove("is-hot");
+                  if (hint) hint.textContent = hint.dataset.base || "";
+                });
+              });
+            });
+          }
+        });
+      });
+    }
+
+    // ops: live clocks (IST + CET)
+    var ops = $('[data-scene][data-fig="ops"]');
+    if (ops) {
+      var osvg = $("[data-draw]", ops);
+      var istEl = osvg && $('[data-clock="ist"]', osvg);
+      var cetEl = osvg && $('[data-clock="cet"]', osvg);
+      if (istEl && cetEl) {
+        var aH = osvg.querySelector('[data-hand="a1"]');
+        var aM = osvg.querySelector('[data-hand="a2"]');
+        var bH = osvg.querySelector('[data-hand="b1"]');
+        var bM = osvg.querySelector('[data-hand="b2"]');
+        gsap.set([aH, aM], { svgOrigin: "200 170" });
+        gsap.set([bH, bM], { svgOrigin: "440 170" });
+        var fmt = function (d) {
+          return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+        };
+        var setHands = function (d, h, m) {
+          gsap.set(h, { rotation: (d.getHours() % 12) * 30 + d.getMinutes() * 0.5 });
+          gsap.set(m, { rotation: d.getMinutes() * 6 - 90 });
+        };
+        var update = function () {
+          var now = new Date();
+          var utc = now.getTime() + now.getTimezoneOffset() * 60000;
+          var ist = new Date(utc + 5.5 * 3600000);
+          var cet = new Date(utc + 1 * 3600000);
+          istEl.textContent = fmt(ist) + " IST";
+          cetEl.textContent = fmt(cet) + " CET";
+          setHands(ist, aH, aM);
+          setHands(cet, bH, bM);
+        };
+        update();
+        if (!reduce) {
+          var tick = function () { update(); gsap.delayedCall(10, tick); };
+          gsap.delayedCall(10, tick);
+        }
+      }
+    }
+  }
+
+  /* ══ 15 · FLOATING NAV (docks after the hero, hides on the way down) ═ */
+  function floatingNav() {
+    var nav = $("[data-fnav]");
+    if (!nav || !hasST) return;
+    var reduce = reduceNow();
+    var menuEl = $("[data-menu]");
+    var menuOpen = function () { return !!menuEl && menuEl.classList.contains("is-open"); };
+    gsap.set(nav, { y: -12 });
+    var show = function () {
+      if (reShow) { reShow.kill(); reShow = null; }
+      gsap.to(nav, { autoAlpha: 1, y: 0, duration: reduce ? 0 : 0.35, ease: EASE_OUT, overwrite: true });
+    };
+    var reShow = null;
+    var hide = function () {
+      if (menuOpen()) return;
+      gsap.to(nav, { autoAlpha: 0, y: -10, duration: reduce ? 0 : 0.25, ease: "power2.out", overwrite: true });
+      if (reShow) reShow.kill();
+      reShow = gsap.delayedCall(0.9, show);        // recedes while scrolling, returns when you stop
+    };
+    show();                                                   // nav is available from the top
+    ScrollTrigger.create({
+      start: 0,
+      end: "max",
+      onUpdate: function (self) {
+        if (menuOpen()) { show(); return; }
+        if (self.progress > 0.985) { show(); return; }        // never hide the way out
+        if (self.direction === 1 && window.scrollY > 300) hide();
+        else show();
+      }
+    });
+  }
+
+  /* ══ 16 · CUE-SHEET MENU ═══════════════════════════════════ */
+  function siteMenu() {
+    var menu = $("[data-menu]");
+    var openBtn = $("[data-menu-open]");
+    if (!menu || !openBtn) return;
+    var panel = $(".menu__panel", menu);
+    var closeBtn = $("[data-menu-close]", menu);
+    var links = $$("[data-menu-link]", menu);
+    var main = $("main");
+    var reduce = reduceNow();
+    var open = false;
+    var { on } = listeners();
+    var labelReel = $(".fnav__label-reel", openBtn);
+    var iconLines = $$(".fnav__icon span", openBtn);
+    if (iconLines[0]) gsap.set(iconLines[0], { y: -3 });
+    if (iconLines[1]) gsap.set(iconLines[1], { y: 3 });
+
+    function focusables() {
+      return $$("a[href], button", menu).filter(function (el) { return el.offsetParent !== null; });
+    }
+    function setOrigin() {
+      var r = openBtn.getBoundingClientRect();
+      panel.style.setProperty("--mx", Math.round(r.left + r.width / 2) + "px");
+      panel.style.setProperty("--my", Math.round(r.top + r.height / 2) + "px");
+    }
+    function openMenu() {
+      if (open) return;
+      open = true;
+      setOrigin();
+      menu.classList.add("is-open");
+      menu.setAttribute("aria-hidden", "false");
+      openBtn.setAttribute("aria-expanded", "true");
+      document.documentElement.classList.add("menu-open");
+      if (labelReel) gsap.to(labelReel, { yPercent: -50, duration: reduce ? 0 : 0.35, ease: EASE_OUT, overwrite: true });
+      if (iconLines[0]) gsap.to(iconLines[0], { y: 0, rotation: 45, duration: reduce ? 0 : 0.3, ease: EASE_OUT, overwrite: true });
+      if (iconLines[1]) gsap.to(iconLines[1], { y: 0, rotation: -45, duration: reduce ? 0 : 0.3, ease: EASE_OUT, overwrite: true });
+      if (main) { main.setAttribute("inert", ""); main.setAttribute("aria-hidden", "true"); }
+      var focusFirst = function () { var f = focusables()[0]; if (f) f.focus(); };
+      if (reduce) {
+        panel.style.setProperty("--mr", "150%");
+        gsap.set(links, { clearProps: "opacity,transform" });
+        focusFirst();
+        return;
+      }
+      var state = { r: 0 };
+      gsap.timeline({ onComplete: focusFirst })
+        .to(state, {
+          r: 150, duration: 0.8, ease: EASE_INOUT,
+          onUpdate: function () { panel.style.setProperty("--mr", state.r + "%"); }
+        }, 0)
+        .fromTo(links, { yPercent: 60, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 0.6, ease: EASE_OUT, stagger: 0.05 }, 0.2);
+    }
+    function closeMenu(after) {
+      if (!open) { if (after) after(); return; }
+      open = false;
+      menu.setAttribute("aria-hidden", "true");
+      openBtn.setAttribute("aria-expanded", "false");
+      var done = function () {
+        menu.classList.remove("is-open");
+        panel.style.setProperty("--mr", "0%");
+        gsap.set(links, { clearProps: "opacity,transform" });
+        document.documentElement.classList.remove("menu-open");
+        if (labelReel) gsap.to(labelReel, { yPercent: 0, duration: reduce ? 0 : 0.3, ease: EASE_OUT, overwrite: true });
+        if (iconLines[0]) gsap.to(iconLines[0], { y: -3, rotation: 0, duration: reduce ? 0 : 0.25, ease: EASE_OUT, overwrite: true });
+        if (iconLines[1]) gsap.to(iconLines[1], { y: 3, rotation: 0, duration: reduce ? 0 : 0.25, ease: EASE_OUT, overwrite: true });
+        if (main) { main.removeAttribute("inert"); main.removeAttribute("aria-hidden"); }
+        openBtn.focus();
+        if (after) after();
+      };
+      if (reduce) { done(); return; }
+      var state = { r: parseFloat(panel.style.getPropertyValue("--mr")) || 150 };
+      gsap.to(state, {
+        r: 0, duration: 0.4, ease: "power2.in", overwrite: true,
+        onUpdate: function () { panel.style.setProperty("--mr", state.r + "%"); },
+        onComplete: done
+      });
+    }
+
+    on(openBtn, "click", function () { if (open) closeMenu(); else openMenu(); });
+    if (closeBtn) on(closeBtn, "click", function () { closeMenu(); });
+    links.forEach(function (a) {
+      on(a, "click", function (e) {
+        e.preventDefault();
+        var href = a.getAttribute("href");
+        closeMenu(function () {
+          var target = href && document.querySelector(href);
+          if (target) target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+        });
+      });
+    });
+    on(menu, "click", function (e) { if (e.target === panel) closeMenu(); });
+    on(document, "keydown", function (e) {
+      if (!open) return;
+      if (e.key === "Escape") { e.preventDefault(); closeMenu(); return; }
+      if (e.key === "Tab") {
+        var f = focusables();
+        if (!f.length) return;
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+  }
+
+  /* ══ 17 · CHAPTER GRAMMAR (numeral roll + drawn mark) ═══════ */
+  function chapterGrammar() {
+    if (!hasST) return;
+    $$(".act-head").forEach(function (head) {
+      var num = $(".act-num", head);
+      if (!num) return;
+      var label = num.textContent.trim();
+      num.textContent = "";
+      var mask = document.createElement("span");
+      mask.className = "num-reel";
+      var track = document.createElement("span");
+      track.className = "num-track";
+      var face0 = document.createElement("span");
+      face0.textContent = "·";
+      var face1 = document.createElement("span");
+      face1.textContent = label;
+      track.append(face0, face1);
+      mask.appendChild(track);
+      var mark = document.createElement("span");
+      mark.className = "act-mark";
+      num.append(mask, mark);
+      if (reduceNow()) { mark.style.transform = "scaleX(1)"; return; }
+      ScrollTrigger.create({
+        trigger: head, start: "clamp(top 85%)", once: true,
+        onEnter: function () {
+          gsap.to(track, { yPercent: -50, duration: 0.7, ease: EASE_INOUT });
+          gsap.to(mark, { scaleX: 1, duration: 0.9, ease: EASE_INOUT }, 0.1);
+        }
+      });
+    });
+  }
+
+  /* ══ 18 · THE ONE CURTAIN (lighting blackout at the final seam) ═ */
+  function seamCurtain() {
+    var contact = $("#contact");
+    if (!contact || !hasST || reduceNow()) return;
+    if (!window.matchMedia(MQ_DESK).matches) return;
+    var curtain = document.createElement("div");
+    curtain.className = "seam-curtain";
+    curtain.setAttribute("aria-hidden", "true");
+    document.body.appendChild(curtain);
+    gsap.set(curtain, { yPercent: 100, visibility: "visible" });
+    var tl = gsap.timeline({ paused: true });
+    tl.to(curtain, { yPercent: 0, duration: 0.5, ease: "none" }, 0)
+      .to(curtain, { yPercent: 0, duration: 0.12 }, 0.5)
+      .to(curtain, { yPercent: -100, duration: 0.5, ease: "none" }, 0.62);
+    ScrollTrigger.create({
+      trigger: contact, start: "top bottom", end: "top 40%",
+      scrub: 0.5, animation: tl, invalidateOnRefresh: true
     });
   }
 
   /* ══ boot ═══════════════════════════════════════════════════ */
   function boot() {
+    preloader();
     zoneEngine();
     reveals();
     fadeLoads();
     heroPlot();
+    heroStage();
     flapBoard();
     actScenes();
+    chapterGrammar();
+    figureExtras();
     $$("[data-lens]").forEach(function (l) { createLens(l); });
     rackMarquee();
     focusCloser();
     cueStrip();
+    floatingNav();
+    siteMenu();
+    seamCurtain();
     spotCursor();
     copyButtons();
     goButton();
