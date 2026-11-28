@@ -1,0 +1,12 @@
+{
+  "name": "arpita-lenka-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Arpita Lenka — Run of Show portfolio: lighting-state zones, split-flap board, staged acts.",
+  "scripts": {
+    "serve": "node serve.mjs",
+    "build": "node build.mjs",
+    "deploy": "node build.mjs && npx --yes wrangler@4 deploy"
+  }
+}

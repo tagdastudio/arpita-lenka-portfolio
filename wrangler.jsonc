@@ -1,0 +1,14 @@
+{
+  // Static-assets-only Worker (Cloudflare Pages, now part of Workers).
+  // `npm run build` writes ./dist; `npx wrangler deploy` publishes it.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "arpita-lenka-portfolio",
+  "compatibility_date": "2026-11-27",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash"
+  }
+}
